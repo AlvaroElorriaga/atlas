@@ -60,6 +60,22 @@ export const useStore = () => useContext(Ctx)!;
 
 const thumbCache = new Map<string, Promise<PhotoMeta | null>>();
 
+/**
+ * Al abrir la app, Firestore tarda unos segundos en conectar y la primera lectura
+ * puede fallar («client is offline») o no encontrar aún la foto: reintentamos antes de rendirnos.
+ */
+async function retry<T>(fn: () => Promise<T | null>, waits = [800, 2000, 4000, 8000]): Promise<T | null> {
+  for (let i = 0; ; i++) {
+    try {
+      const v = await fn();
+      if (v || i >= waits.length) return v;
+    } catch (e) {
+      if (i >= waits.length) throw e;
+    }
+    await new Promise((r) => setTimeout(r, waits[i]));
+  }
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(demoMode);
@@ -196,10 +212,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return id;
     },
     getThumb: (id) => {
-      if (!thumbCache.has(id)) thumbCache.set(id, b!.get('photos', id) as Promise<PhotoMeta | null>);
+      if (!thumbCache.has(id)) {
+        const p = retry(() => b!.get('photos', id)) as Promise<PhotoMeta | null>;
+        thumbCache.set(id, p);
+        p.then((m) => { if (!m) thumbCache.delete(id); }, () => thumbCache.delete(id)); // los fallos no se quedan guardados
+      }
       return thumbCache.get(id)!;
     },
-    getFull: async (id) => ((await b!.get('photosFull', id))?.data as string) ?? null,
+    getFull: async (id) => ((await retry(() => b!.get('photosFull', id)))?.data as string) ?? null,
     deletePhoto: async (id) => {
       thumbCache.delete(id);
       await Promise.all([b!.remove('photos', id), b!.remove('photosFull', id)]);

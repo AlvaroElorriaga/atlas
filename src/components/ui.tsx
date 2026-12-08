@@ -59,8 +59,19 @@ export function Stars({ value = 0, onChange, size = 22 }: { value?: number; onCh
 export function Thumb({ id, onOpen }: { id: string; onOpen?: () => void }) {
   const { getThumb } = useStore();
   const [src, setSrc] = useState<string>();
-  useEffect(() => { let on = true; getThumb(id).then((m) => on && setSrc(m?.thumb)); return () => { on = false; }; }, [id, getThumb]);
-  return src ? <img src={src} alt="" onClick={onOpen} /> : null;
+  const [failed, setFailed] = useState(false);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let on = true; setFailed(false);
+    getThumb(id).then((m) => { if (!on) return; if (m?.thumb) setSrc(m.thumb); else setFailed(true); }, () => on && setFailed(true));
+    return () => { on = false; };
+  }, [id, getThumb, n]);
+  if (src) return <img src={src} alt="" onClick={onOpen} />;
+  return (
+    <span className={"thumb-wait" + (failed ? " failed" : "")} onClick={(e) => { if (failed) { e.stopPropagation(); setN((x) => x + 1); } }} title={failed ? 'No se pudo cargar. Toca para reintentar.' : 'Cargando…'}>
+      {failed ? <Icon name="refresh" size={16} /> : null}
+    </span>
+  );
 }
 
 export function PhotoViewer({ id, onClose }: { id: string | null; onClose: () => void }) {
