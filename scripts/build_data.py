@@ -94,7 +94,7 @@ cc2to3 = {c['cc2']: c['code'] for c in countries}
 ES = json.load(open(__file__.replace('build_data.py', 'exonimos.json')))
 out_c = []
 for c in cities:
-    if not (c.get('pop', 0) >= 15000 or c.get('fc') == 'PPLC'): continue
+    if not (c.get('pop', 0) >= 5000 or c.get('fc') == 'PPLC'): continue
     code = cc2to3.get(c.get('country'))
     if not code: continue
     name = c['name']; es = ES.get(f"{name}|{c['country']}") or ES.get(name)
@@ -102,6 +102,9 @@ for c in cities:
     if es and es != name: row.append(name)
     out_c.append(row)
 out_c.sort(key=lambda r: -r[4])
+# Islas, regiones y lugares (Menorca, Toscana, Machu Picchu…): van delante, con población -1 y su tipo
+REG = json.load(open(__file__.replace('build_data.py', 'regiones.json')))
+out_c = [[n, cc2to3[cc], la, lo, -1, '', kind] for n, cc, la, lo, kind in REG] + out_c
 
 # ---------- UNESCO ----------
 ES_U = json.load(open(__file__.replace('build_data.py', 'unesco_es.json')))

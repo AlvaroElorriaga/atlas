@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/Store';
 import { readExif } from '../lib/photos';
-import { searchPlaces, type PlaceHit } from '../data/geo';
+import { countryAt, nearestCountry, searchPlaces, type PlaceHit } from '../data/geo';
+import { WorldMap } from './WorldMap';
 import { Icon } from './Icon';
 
 export function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: ReactNode; title?: string }) {
@@ -116,10 +117,17 @@ export function PhotoStrip({ ids, onChange, max = 3, readOnly }: { ids: string[]
   );
 }
 
-export function PlaceSearch({ onPick, placeholder = 'Buscar ciudad o país', countries = true, autoFocus }: { onPick: (p: PlaceHit) => void; placeholder?: string; countries?: boolean; autoFocus?: boolean }) {
+export function PlaceSearch({ onPick, placeholder = 'Buscar ciudad o país', countries = true, autoFocus, manual = false }: { onPick: (p: PlaceHit) => void; placeholder?: string; countries?: boolean; autoFocus?: boolean; manual?: boolean }) {
   const { geo } = useStore();
   const [q, setQ] = useState('');
-  const hits = geo ? searchPlaces(geo, q).filter((h) => countries || h.kind === 'city') : [];
+  const [hand, setHand] = useState<{ name: string; lat?: number; lon?: number; code?: string } | null>(null);
+  const hits = geo ? searchPlaces(geo, q).filter((h) => countries || h.kind !== 'country') : [];
+  const icon = (k: PlaceHit['kind']) => (k === 'country' ? 'globe' : 'pin');
+  const done = () => {
+    if (!hand?.code || hand.lat == null || hand.lon == null) return;
+    onPick({ kind: 'city', name: hand.name.trim() || 'Sin nombre', code: hand.code, lat: hand.lat, lon: hand.lon, sub: '' });
+    setHand(null); setQ('');
+  };
   return (
     <div className="stack">
       <label className="row input" style={{ gap: 8 }}>
@@ -127,15 +135,33 @@ export function PlaceSearch({ onPick, placeholder = 'Buscar ciudad o país', cou
         <input aria-label={placeholder} placeholder={placeholder} value={q} autoFocus={autoFocus} onChange={(e) => setQ(e.target.value)}
           style={{ border: 0, background: 'none', outline: 'none', flex: 1, fontSize: 16, minWidth: 0 }} />
       </label>
-      {hits.length > 0 && (
+      {(hits.length > 0 || (manual && q.trim().length >= 2)) && (
         <div className="stack" style={{ gap: 6 }}>
           {hits.map((h, i) => (
             <button key={i} className="list-item" style={{ minHeight: 52 }} onClick={() => { onPick(h); setQ(''); }}>
-              <span className="badge"><Icon name={h.kind === 'country' ? 'globe' : 'pin'} size={18} /></span>
+              <span className="badge"><Icon name={icon(h.kind)} size={18} /></span>
               <span className="stack" style={{ gap: 0 }}><b>{h.name}</b><span className="small muted">{h.sub}</span></span>
             </button>
           ))}
+          {manual && q.trim().length >= 2 && (
+            <button className="list-item" style={{ minHeight: 52 }} onClick={() => setHand({ name: q.trim() })}>
+              <span className="badge"><Icon name="plus" size={18} /></span>
+              <span className="stack" style={{ gap: 0 }}><b>Añadir «{q.trim()}» a mano</b><span className="small muted">Le pones nombre y tocas dónde está en el mapa</span></span>
+            </button>
+          )}
         </div>
+      )}
+      {geo && (
+        <Sheet open={!!hand} onClose={() => setHand(null)} title="Añadir a mano">
+          <label className="field">Nombre<input className="input" value={hand?.name ?? ''} onChange={(e) => setHand((h) => h && { ...h, name: e.target.value })} /></label>
+          <WorldMap geo={geo} status={() => null} height="45vh" layersUI={false}
+            pickPoint={hand?.lat != null && hand.lon != null ? { lat: hand.lat, lon: hand.lon } : null}
+            onPick={(lat, lon) => setHand((h) => h && { ...h, lat, lon, code: countryAt(geo, lon, lat) ?? nearestCountry(geo, lat, lon) })} />
+          <span className="small muted">
+            {hand?.code ? `${geo.byCode.get(hand.code)?.name ?? hand.code} · pellizca para afinar y vuelve a tocar si quieres moverlo.` : 'Pellizca para acercarte y toca el punto exacto.'}
+          </span>
+          <button className="btn primary" disabled={!hand?.code || !hand.name.trim()} onClick={done}>Añadir parada</button>
+        </Sheet>
       )}
     </div>
   );

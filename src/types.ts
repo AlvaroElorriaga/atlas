@@ -13,7 +13,8 @@ export interface Country {
 }
 
 /** [nombre, país (cca3), lat, lon, población, nombre original?] */
-export type CityRow = [string, string, number, number, number, string?];
+/** [nombre, país, lat, lon, habitantes (-1 = isla/región/lugar), nombre original?, tipo?] */
+export type CityRow = [string, string, number, number, number, string?, string?];
 
 export interface UnescoSite {
   id: string;

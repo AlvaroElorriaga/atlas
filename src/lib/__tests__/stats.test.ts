@@ -29,6 +29,9 @@ describe('datos', () => {
   it('encuentra ciudades en español', () => {
     expect(searchPlaces(g, 'londres')[0]?.name).toBe('Londres');
     expect(searchPlaces(g, 'bilb')[0]?.name).toBe('Bilbao');
+    expect(searchPlaces(g, 'menorca').find((h) => h.kind === 'region')).toMatchObject({ name: 'Menorca', code: 'ESP' });
+    expect(countryAt(g, -53.3, 4)).toBe('GUF');
+    expect(nearestCity(g, 39.95, 4.08)?.row[0]).not.toBe('Menorca');
     expect(nearestCity(g, 35.68, 139.76)?.row[0]).toBe('Tokio');
   });
 });

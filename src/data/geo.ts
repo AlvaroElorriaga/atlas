@@ -125,7 +125,7 @@ export function km(aLat: number, aLon: number, bLat: number, bLon: number) {
 }
 
 export interface PlaceHit {
-  kind: 'city' | 'country';
+  kind: 'city' | 'country' | 'region';
   name: string;
   code: string;
   lat: number;
@@ -146,16 +146,24 @@ export function searchPlaces(g: GeoData, q: string, limit = 12): PlaceHit[] {
     const b = r[5] ? norm(r[5]) : '';
     const hit = a.startsWith(n) || b.startsWith(n) ? starts : a.includes(n) ? contains : null;
     if (!hit) continue;
-    hit.push({ kind: 'city', name: r[0], code: r[1], lat: r[2], lon: r[3], sub: g.byCode.get(r[1])?.name ?? r[1] });
+    const country = g.byCode.get(r[1])?.name ?? r[1];
+    hit.push({ kind: r[4] < 0 ? 'region' : 'city', name: r[0], code: r[1], lat: r[2], lon: r[3], sub: r[4] < 0 ? `${r[6] ?? 'Región'} · ${country}` : country });
     if (starts.length >= limit) break;
   }
   return [...out.slice(0, 3), ...starts, ...contains].slice(0, limit);
+}
+
+/** País más cercano a un punto (para islas pequeñas o la costa, donde el toque cae en el mar). */
+export function nearestCountry(g: GeoData, lat: number, lon: number): string | undefined {
+  const r = nearestCity(g, lat, lon);
+  return r && r.km < 300 ? r.row[1] : undefined;
 }
 
 export function nearestCity(g: GeoData, lat: number, lon: number) {
   let best: CityRow | null = null, bd = Infinity;
   const cos = Math.cos((lat * Math.PI) / 180);
   for (const r of g.cities) {
+    if (r[4] < 0) continue; // islas y regiones no son ciudades
     const d = (r[2] - lat) ** 2 + ((r[3] - lon) * cos) ** 2;
     if (d < bd) { bd = d; best = r; }
   }

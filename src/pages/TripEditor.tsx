@@ -65,7 +65,7 @@ export function TripEditor() {
             )}
           </div>
         ))}
-        <PlaceSearch placeholder="Añadir ciudad o país" onPick={(p) => {
+        <PlaceSearch placeholder="Añadir ciudad, isla o país" manual onPick={(p) => {
           const st: Stop = { id: uid(), name: p.name, code: p.code, lat: p.lat, lon: p.lon, photoIds: [] };
           setT({ ...t, stops: [...t.stops, st] });
           setOpen(st.id);
