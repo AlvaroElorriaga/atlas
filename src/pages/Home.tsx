@@ -8,7 +8,7 @@ import { fmtNum, fmtPct, monthYear } from '../lib/stats';
 import { makeShareImage, shareOrDownload } from '../lib/share';
 
 export function useMapData() {
-  const { stats, trips, sights } = useStore();
+  const { stats, trips, sights, settings } = useStore();
   const status = useMemo(() => {
     const m = new Map<string, Status>();
     stats?.wish.forEach((c) => m.set(c, 'wish'));
@@ -19,7 +19,8 @@ export function useMapData() {
   const pins = useMemo<Pin[]>(() => [
     ...trips.flatMap((t) => t.stops.map((s) => ({ id: 't:' + t.id + ':' + s.id, lat: s.lat, lon: s.lon, kind: 'city' as const, label: s.name }))),
     ...sights.map((s) => ({ id: 's:' + s.id, lat: s.lat, lon: s.lon, kind: s.status === 'seen' ? ('sight' as const) : ('sightWish' as const), label: s.name })),
-  ], [trips, sights]);
+    ...[settings.home, ...(settings.otherHomes ?? [])].map((h, i) => ({ id: 'h:' + i, lat: h.lat, lon: h.lon, kind: 'home' as const, label: h.name })),
+  ], [trips, sights, settings.home, settings.otherHomes]);
   return { status, pins };
 }
 

@@ -4,7 +4,7 @@ import { zoom as d3zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } f
 import { countryAt, countryBounds, type GeoData } from '../data/geo';
 import { Icon } from './Icon';
 
-export type PinKind = 'city' | 'sight' | 'sightWish';
+export type PinKind = 'city' | 'sight' | 'sightWish' | 'home';
 export interface Pin { id: string; lat: number; lon: number; kind: PinKind; label: string }
 export type Status = 'visited' | 'layover' | 'wish';
 
@@ -142,7 +142,7 @@ export const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(
       // pines: solo al acercarse, agrupados para que el mapa no se llene
       hits.current = [];
       if (t.k >= 3.5) {
-        const visible = pins.filter((p) => (p.kind === 'city' ? layers.cities : layers.sights));
+        const visible = pins.filter((p) => p.kind !== 'home' && (p.kind === 'city' ? layers.cities : layers.sights));
         const cellPx = 46;
         const buckets = new Map<string, { x: number; y: number; pins: Pin[] }>();
         for (const p of visible) {
@@ -175,6 +175,24 @@ export const WorldMap = forwardRef<MapHandle, Props>(function WorldMap(
               ctx.fillText(p.label, b.x, b.y + 18);
             }
             hits.current.push({ x: b.x, y: b.y, r: 20, pins: [p] });
+          }
+        }
+      }
+      // casas: siempre visibles al acercarse, con forma de casita y sin agrupar
+      if (t.k >= 3.5 && layers.cities) {
+        for (const p of pins) {
+          if (p.kind !== 'home') continue;
+          const [x, y] = proj(p.lon, p.lat);
+          if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+          ctx.beginPath();
+          ctx.moveTo(x, y - 10); ctx.lineTo(x + 9, y - 2); ctx.lineTo(x + 6, y - 2); ctx.lineTo(x + 6, y + 7);
+          ctx.lineTo(x - 6, y + 7); ctx.lineTo(x - 6, y - 2); ctx.lineTo(x - 9, y - 2); ctx.closePath();
+          ctx.fillStyle = col.text; ctx.shadowColor = col.acc; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0;
+          ctx.lineWidth = 2; ctx.strokeStyle = col.bg; ctx.stroke();
+          if (t.k >= 6) {
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.font = '700 12px Manrope, sans-serif'; ctx.fillStyle = col.text;
+            ctx.fillText(p.label, x, y + 19);
           }
         }
       }

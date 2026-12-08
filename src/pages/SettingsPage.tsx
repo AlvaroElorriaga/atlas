@@ -7,7 +7,8 @@ import type { Coll } from '../store/backend';
 const COLLS: Coll[] = ['trips', 'sights', 'marks', 'challenges', 'settings'];
 
 export function SettingsPage() {
-  const { settings, saveSettings, user, demo, logout, backend, trips, sights, marks, challenges } = useStore();
+  const { settings, saveSettings, user, demo, logout, backend, trips, sights, marks, challenges, geo } = useStore();
+  const [addingHome, setAddingHome] = useState(false);
   const [msg, setMsg] = useState('');
   const [changingHome, setChangingHome] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -66,6 +67,19 @@ export function SettingsPage() {
         <span className="muted small">Desde aquí se calculan los km y lo más lejos que has llegado.</span>
         <div className="between"><b>{settings.home.name}</b><button className="btn ghost small" onClick={() => setChangingHome(!changingHome)}>Cambiar</button></div>
         {changingHome && <PlaceSearch countries={false} placeholder="Busca tu ciudad" autoFocus onPick={(p) => { saveSettings({ home: { name: p.name, lat: p.lat, lon: p.lon, code: p.code } }); setChangingHome(false); }} />}
+      </section>
+      <section className="card stack">
+        <h2>Otras casas</h2>
+        <span className="muted small">Casa de veraneo, del pueblo… Salen en el mapa con una casita y, al crear viajes desde fotos, las que hagas allí no cuentan como viaje.</span>
+        {(settings.otherHomes ?? []).map((h, i) => (
+          <div key={i} className="between">
+            <span><b>{h.name}</b> <span className="muted small">· {geo?.byCode.get(h.code)?.name ?? h.code}</span></span>
+            <button className="btn ghost small" onClick={() => saveSettings({ otherHomes: (settings.otherHomes ?? []).filter((_, j) => j !== i) })}>Quitar</button>
+          </div>
+        ))}
+        {addingHome
+          ? <PlaceSearch countries={false} placeholder="Busca el pueblo o la ciudad" autoFocus onPick={(p) => { saveSettings({ otherHomes: [...(settings.otherHomes ?? []), { name: p.name, lat: p.lat, lon: p.lon, code: p.code }] }); setAddingHome(false); }} />
+          : <button className="btn ghost small" onClick={() => setAddingHome(true)}><Icon name="plus" size={18} /> Añadir casa</button>}
       </section>
       <section className="card stack">
         <h2>Aspecto</h2>

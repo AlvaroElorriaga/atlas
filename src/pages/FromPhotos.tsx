@@ -37,7 +37,8 @@ export function FromPhotos() {
     for (let i = 0; i < list.length; i++) { read.push(await readExif(list[i])); setReading([i + 1, list.length]); }
     const located = read.filter((p) => p.lat !== undefined && p.lon !== undefined && p.takenAt);
     setNoGps(read.length - located.length);
-    const away = located.filter((p) => km(settings.home.lat, settings.home.lon, p.lat!, p.lon!) > 40);
+    const homes = [settings.home, ...(settings.otherHomes ?? [])];
+    const away = located.filter((p) => homes.every((h) => km(h.lat, h.lon, p.lat!, p.lon!) > 40));
     setAtHome(located.length - away.length);
     away.sort((a, b) => a.takenAt!.localeCompare(b.takenAt!));
     const groups: ReadPhoto[][] = [];
@@ -105,7 +106,7 @@ export function FromPhotos() {
               {noGps} {noGps === 1 ? 'foto no tenía' : 'fotos no tenían'} ubicación. Si eran de viaje, vuelve a elegirlas activando <b>Opciones › Ubicación</b>.
             </div>
           )}
-          {atHome > 0 && <span className="small muted">{atHome === 1 ? '1 foto hecha' : atHome + ' fotos hechas'} cerca de casa no se han tenido en cuenta.</span>}
+          {atHome > 0 && <span className="small muted">{atHome === 1 ? '1 foto hecha' : atHome + ' fotos hechas'} cerca de tus casas no se han tenido en cuenta.</span>}
           {drafts.length === 0 && <div className="empty">No hay fotos con ubicación fuera de casa.</div>}
           {drafts.map((d) => (
             <div key={d.id} className="card stack" style={{ opacity: d.on ? 1 : 0.5 }}>

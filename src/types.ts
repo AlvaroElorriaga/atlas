@@ -93,6 +93,8 @@ export interface Challenge {
 
 export interface Settings {
   home: { name: string; lat: number; lon: number; code: string };
+  /** Segundas residencias (p. ej. casa de veraneo): salen en el mapa y sus fotos no se proponen como viaje. */
+  otherHomes?: { name: string; lat: number; lon: number; code: string }[];
   theme: 'dark' | 'light';
   hiddenAchievements: string[];
 }
