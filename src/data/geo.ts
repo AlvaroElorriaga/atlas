@@ -100,6 +100,20 @@ export function countryBounds(g: GeoData, code: string): [number, number, number
   return [x0, x1, y0, y1];
 }
 
+/** Nombres populares que no son el nombre oficial del país. */
+const ALIASES: Record<string, string[]> = {
+  GBR: ['Inglaterra', 'Escocia', 'Gales', 'Irlanda del Norte', 'Gran Bretaña', 'UK'],
+  NLD: ['Holanda'], USA: ['EEUU', 'EE. UU.', 'América'], CZE: ['República Checa'],
+  ARE: ['Dubái', 'Emiratos'], MMR: ['Birmania'], CIV: ['Costa de Marfil'], SWZ: ['Suazilandia'],
+  MKD: ['Macedonia'], TUR: ['Turquía'], KOR: ['Corea'], PRK: ['Corea del Norte'], VAT: ['Vaticano'],
+};
+
+/** ¿Coincide la búsqueda con el país o con uno de sus nombres populares? */
+export const countryMatches = (code: string, name: string, q: string) => {
+  const n = norm(q);
+  return !n || norm(name).includes(n) || (ALIASES[code] ?? []).some((a) => norm(a).includes(n));
+};
+
 export const norm = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -124,7 +138,7 @@ export function searchPlaces(g: GeoData, q: string, limit = 12): PlaceHit[] {
   if (n.length < 2) return [];
   const out: PlaceHit[] = [];
   for (const c of g.countries) {
-    if (norm(c.name).startsWith(n)) out.push({ kind: 'country', name: c.name, code: c.code, lat: c.lat, lon: c.lon, sub: 'País · ' + c.cont });
+    if (norm(c.name).startsWith(n) || (ALIASES[c.code] ?? []).some((a) => norm(a).startsWith(n))) out.push({ kind: 'country', name: c.name, code: c.code, lat: c.lat, lon: c.lon, sub: 'País · ' + c.cont });
   }
   const starts: PlaceHit[] = [], contains: PlaceHit[] = [];
   for (const r of g.cities) {

@@ -27,6 +27,18 @@ def dp(pts, eps):
         if best > eps: keep[bi] = True; stack += [(a, bi), (bi, b)]
     return [p for p, k in zip(pts, keep) if k]
 
+# Regiones de ultramar que Natural Earth pega al país (la Guayana Francesa salía como Francia):
+# se separan como territorios propios, que no suman al %.
+OVERSEAS = {'FRA': ['GUF', 'GLP', 'MTQ', 'REU', 'MYT'], 'NLD': ['BES'], 'NOR': ['SJM']}
+def overseas(code, ring):
+    if code not in OVERSEAS: return code
+    x = sum(p[0] for p in ring) / len(ring); y = sum(p[1] for p in ring) / len(ring)
+    la, lo = codes[code]['latlng']
+    if math.hypot(x - lo, y - la) < 15: return code
+    best = min(OVERSEAS[code], key=lambda t: math.hypot(x - codes[t]['latlng'][1], y - codes[t]['latlng'][0]))
+    t = codes[best]['latlng']
+    return best if math.hypot(x - t[1], y - t[0]) < 6 else code
+
 shapes = {}
 for f in ne['features']:
     p = f['properties']
@@ -37,7 +49,7 @@ for f in ne['features']:
         r0 = poly[0]; m = len(r0) // 2
         ring = dp(r0[:m + 1], 0.05)[:-1] + dp(r0[m:], 0.05)
         if len(ring) < 4: continue
-        shapes.setdefault(code, []).append([[round(x, 2), round(y, 2)] for x, y in ring])
+        shapes.setdefault(overseas(code, ring), []).append([[round(x, 2), round(y, 2)] for x, y in ring])
 
 def inside(ring, x, y):
     ins = False; j = len(ring) - 1
@@ -93,12 +105,13 @@ out_c.sort(key=lambda r: -r[4])
 
 # ---------- UNESCO ----------
 ES_U = json.load(open(__file__.replace('build_data.py', 'unesco_es.json')))
+UN_FIX = {'1220': 'ISR', '1223': 'MYS', '1339': 'MHL'}  # puntos en la costa que caían en el vecino
 sites = []
 for f in unesco['features']:
     p = f['properties']; lo, la = f['geometry']['coordinates']
-    code = country_at(lo, la)
-    if not code:  # punto en el mar o en la costa: el país más cercano por centro
-        code = min(countries, key=lambda c: (c['lat'] - la) ** 2 + (c['lon'] - lo) ** 2)['code']
+    code = UN_FIX.get(p['id']) or country_at(lo, la)
+    if not code:  # punto en el mar o en la costa: el país con la costa más cercana
+        code = min(((k, (q[0] - lo) ** 2 + (q[1] - la) ** 2) for k, rs in shapes.items() for r in rs for q in r), key=lambda t: t[1])[0]
     sites.append({'id': 'u' + p['id'], 'name': ES_U.get(p['id'], p['name']), 'en': p['name'], 'code': code,
                   'lat': round(la, 4), 'lon': round(lo, 4), 'cat': p['category']})
 

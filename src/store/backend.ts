@@ -5,7 +5,7 @@ export type Coll = 'trips' | 'sights' | 'marks' | 'challenges' | 'settings' | 'p
 type Doc = { id: string } & Record<string, unknown>;
 
 export interface Backend {
-  subscribe(coll: Coll, cb: (docs: Doc[]) => void): () => void;
+  subscribe(coll: Coll, cb: (docs: Doc[]) => void, onError?: (e: Error) => void): () => void;
   put(coll: Coll, d: Doc): Promise<void>;
   remove(coll: Coll, id: string): Promise<void>;
   get(coll: Coll, id: string): Promise<Doc | null>;
@@ -19,8 +19,8 @@ function clean<T>(v: T): T {
 export function firestoreBackend(uid: string): Backend {
   const col = (c: Coll) => collection(db!, 'users', uid, c);
   return {
-    subscribe(c, cb) {
-      return onSnapshot(col(c), (snap) => cb(snap.docs.map((d) => ({ ...(d.data() as Doc), id: d.id }))));
+    subscribe(c, cb, onError) {
+      return onSnapshot(col(c), (snap) => cb(snap.docs.map((d) => ({ ...(d.data() as Doc), id: d.id }))), (e) => onError?.(e));
     },
     async put(c, d) {
       await setDoc(doc(col(c), d.id), clean(d));

@@ -34,6 +34,7 @@ interface StoreValue {
   stats: Stats | null;
   achievements: AchievementState[];
   celebration: Celebration | null;
+  error: string | null;
   closeCelebration(): void;
   /** Ejecuta un cambio y, si suma países nuevos, lanza la animación. */
   withCelebration(fn: () => Promise<void>): Promise<void>;
@@ -70,8 +71,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settingsDoc, setSettingsDoc] = useState<Partial<Settings>>({});
   const [loaded, setLoaded] = useState(0);
   const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { loadGeo().then(setGeo); }, []);
+  useEffect(() => { loadGeo().then(setGeo, (e) => setError('No se pudieron cargar los mapas: ' + (e as Error).message)); }, []);
   useEffect(() => {
     if (demoMode || !auth) return;
     return onAuthStateChanged(auth, (u) => { setUser(u); setAuthReady(true); });
@@ -86,18 +88,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!backend) return;
     setLoaded(0);
     const done = () => setLoaded((n) => n + 1);
+    let errored = false;
+    const fail = (e: Error) => {
+      const code = (e as Error & { code?: string }).code ?? e.message;
+      setError(code === 'permission-denied'
+        ? 'Firebase no deja leer tus datos (permission-denied). Revisa que las reglas de Firestore estén publicadas.'
+        : 'No se pudieron cargar tus datos: ' + code);
+      if (!errored) { errored = true; setLoaded(5); }
+    };
     const once = <T,>(set: (v: T) => void) => {
       let first = true;
-      return (v: T) => { set(v); if (first) { first = false; done(); } };
+      return (v: T) => { set(v); setError(null); if (first) { first = false; done(); } };
     };
+    // sin conexión o con Firestore lento, no nos quedamos en la pantalla de carga
+    const timer = setTimeout(() => setLoaded((n) => Math.max(n, 5)), 8000);
     const u = [
-      backend.subscribe('trips', once((d) => setTrips(d as unknown as Trip[]))),
-      backend.subscribe('sights', once((d) => setSights(d as unknown as Sight[]))),
-      backend.subscribe('marks', once((d) => setMarksState(d as unknown as CountryMark[]))),
-      backend.subscribe('challenges', once((d) => setChallenges(d as unknown as Challenge[]))),
-      backend.subscribe('settings', once((d) => setSettingsDoc((d.find((x) => x.id === 'main') as Partial<Settings>) ?? {}))),
+      backend.subscribe('trips', once((d) => setTrips(d as unknown as Trip[])), fail),
+      backend.subscribe('sights', once((d) => setSights(d as unknown as Sight[])), fail),
+      backend.subscribe('marks', once((d) => setMarksState(d as unknown as CountryMark[])), fail),
+      backend.subscribe('challenges', once((d) => setChallenges(d as unknown as Challenge[])), fail),
+      backend.subscribe('settings', once((d) => setSettingsDoc((d.find((x) => x.id === 'main') as Partial<Settings>) ?? {})), fail),
     ];
-    return () => u.forEach((f) => f());
+    return () => { clearTimeout(timer); u.forEach((f) => f()); };
   }, [backend]);
 
   const settings: Settings = useMemo(() => ({ ...DEFAULT_SETTINGS, ...settingsDoc }), [settingsDoc]);
@@ -155,6 +167,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     geo,
     trips, sights, marks, challenges, settings, stats, achievements,
     celebration,
+    error,
     closeCelebration: () => setCelebration(null),
     withCelebration,
     saveTrip: (t) => b!.put('trips', t as never),

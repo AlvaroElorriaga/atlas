@@ -4,7 +4,7 @@ import { useStore } from '../store/Store';
 import { Icon } from '../components/Icon';
 import { Thumb } from '../components/ui';
 import { CONTINENTS, monthYear } from '../lib/stats';
-import { norm } from '../data/geo';
+import { countryMatches } from '../data/geo';
 import type { Country } from '../types';
 
 export function CountryRow({ c, right }: { c: Country; right?: React.ReactNode }) {
@@ -33,7 +33,7 @@ export function Places() {
   if (!geo || !stats) return null;
   const visited = [...stats.visitedAll].map((c) => geo.byCode.get(c)!).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
   const wish = stats.wish.map((c) => geo.byCode.get(c)!).filter(Boolean);
-  const all = geo.countries.filter((c) => !q || norm(c.name).includes(norm(q)));
+  const all = geo.countries.filter((c) => countryMatches(c.code, c.name, q));
   return (
     <div className="page">
       <div className="between"><h1>Lugares</h1><Link to="/marcar" className="btn ghost small"><Icon name="check" size={18} /> Marcar</Link></div>

@@ -19,14 +19,17 @@ import { StatsPage } from './pages/StatsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
-  const { ready, user, demo } = useStore();
+  const { ready, user, demo, error } = useStore();
   const { pathname } = useLocation();
   useEffect(() => { document.getElementById('main')?.scrollTo(0, 0); }, [pathname]);
 
   if (!ready) {
     return (
       <div style={{ height: '100%', display: 'grid', placeItems: 'center' }}>
-        <img src={import.meta.env.BASE_URL + 'icons/icon-192.png'} alt="Cargando Atlas" width={72} height={72} style={{ borderRadius: 16, opacity: 0.9 }} />
+        <div className="stack" style={{ alignItems: 'center', padding: 24, textAlign: 'center' }}>
+          <img src={import.meta.env.BASE_URL + 'icons/icon-192.png'} alt="Cargando Atlas" width={72} height={72} style={{ borderRadius: 16, opacity: 0.9 }} />
+          {error ? <span style={{ color: 'var(--danger)' }}>{error}</span> : <span className="muted small">Cargando…</span>}
+        </div>
       </div>
     );
   }

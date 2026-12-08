@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/Store';
 import { BackHeader } from '../components/ui';
 import { CONTINENTS, fmtPct } from '../lib/stats';
-import { norm } from '../data/geo';
+import { countryMatches } from '../data/geo';
 
 /** Carga rápida: marca con toques los países donde has estado. */
 export function QuickMark() {
@@ -28,7 +28,7 @@ export function QuickMark() {
     });
     nav('/', { replace: true });
   };
-  const list = geo.countries.filter((c) => !q || norm(c.name).includes(norm(q)));
+  const list = geo.countries.filter((c) => countryMatches(c.code, c.name, q));
   return (
     <div className="page">
       <BackHeader title="Marcar países" />

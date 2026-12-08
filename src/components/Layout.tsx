@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
 import { Sheet } from './ui';
 import { Celebrate } from './Celebrate';
+import { useStore } from '../store/Store';
 
 const MAIN = [
   { to: '/', label: 'Mapa', icon: 'globe' },
@@ -26,6 +27,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const [add, setAdd] = useState(false);
   const [more, setMore] = useState(false);
+  const { error } = useStore();
   const on = (to: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
   const go = (to: string) => { setAdd(false); setMore(false); nav(to); };
 
@@ -46,7 +48,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <button className={'side-item' + (on('/ajustes') ? ' on' : '')} style={{ marginTop: 6 }} onClick={() => go('/ajustes')}><Icon name="gear" size={19} />Ajustes</button>
       </nav>
 
-      <main className="main" id="main">{children}</main>
+      <main className="main" id="main">
+        {error && <div className="card small" role="alert" style={{ margin: 'calc(env(safe-area-inset-top) + 12px) 16px 0', color: 'var(--danger)' }}>{error}</div>}
+        {children}
+      </main>
 
       <nav className="tabbar" aria-label="Secciones">
         <button className={'tab' + (on('/') ? ' on' : '')} onClick={() => go('/')}><Icon name="globe" />Mapa</button>
