@@ -8,12 +8,12 @@ import { initializeFirestore, persistentLocalCache, persistentSingleTabManager, 
  * Mientras esté vacío, la app funciona en «modo prueba» y guarda los datos solo en este dispositivo.
  */
 export const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyDt4VrGo26PNJ3CmNTnX8tUuD4kH_r2VRE',
+  authDomain: 'atlas-80901.firebaseapp.com',
+  projectId: 'atlas-80901',
+  storageBucket: 'atlas-80901.firebasestorage.app',
+  messagingSenderId: '284153287135',
+  appId: '1:284153287135:web:b77f9a99997013dd0ab46a',
 };
 
 export const demoMode = !firebaseConfig.apiKey;
