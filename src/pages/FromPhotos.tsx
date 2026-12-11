@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { readExif, type ReadPhoto } from '../lib/photos';
 import { countryAt, km, nearestCity } from '../data/geo';
 import { shortDate } from '../lib/stats';
-import type { Stop, Trip } from '../types';
+import { MAX_PHOTOS, type Stop, type Trip } from '../types';
 
 interface DraftStop { key: string; name: string; code: string; lat: number; lon: number; photos: ReadPhoto[] }
 interface Draft { id: string; on: boolean; name: string; start: string; end: string; stops: DraftStop[] }
@@ -74,7 +74,7 @@ export function FromPhotos() {
         const stops: Stop[] = [];
         for (const s of d.stops) {
           const ids: string[] = [];
-          for (const p of pickSpread(s.photos, 3)) ids.push(await addPhoto(p));
+          for (const p of pickSpread(s.photos, MAX_PHOTOS)) ids.push(await addPhoto(p));
           stops.push({ id: uid(), name: s.name, code: s.code, lat: s.lat, lon: s.lon, photoIds: ids });
         }
         const trip: Trip = { id: d.id, name: d.name, start: d.start, end: d.end, stops, createdAt: Date.now() };
@@ -89,7 +89,7 @@ export function FromPhotos() {
       <BackHeader title="Crear desde mis fotos" />
       {!drafts && !reading && (
         <div className="card stack">
-          <span>Elige fotos de tus viajes (pueden ser muchas). La app lee <b>dónde y cuándo</b> se hicieron y te propone los viajes, con hasta 3 fotos por ciudad.</span>
+          <span>Elige fotos de tus viajes (pueden ser muchas). La app lee <b>dónde y cuándo</b> se hicieron y te propone los viajes, con hasta {MAX_PHOTOS} fotos por ciudad.</span>
           <div className="card stack" style={{ background: 'var(--surface2)' }}>
             <b className="row"><Icon name="pin" size={18} /> Importante en iPhone y iPad</b>
             <span className="small">En el selector de fotos, toca <b>Opciones</b> (arriba) y activa <b>Ubicación</b>. Si no, el iPhone borra el lugar de la foto antes de dárnosla.</span>
@@ -118,7 +118,7 @@ export function FromPhotos() {
               {d.stops.map((s) => (
                 <div key={s.key} className="stack" style={{ gap: 6 }}>
                   <span><b>{s.name}</b> <span className="small muted">· {geo?.byCode.get(s.code)?.name} · {s.photos.length} fotos</span></span>
-                  <div className="photos">{pickSpread(s.photos, 3).map((p, i) => <div className="photo" key={i}><Preview file={p.file} /></div>)}</div>
+                  <div className="photos">{pickSpread(s.photos, MAX_PHOTOS).map((p, i) => <div className="photo" key={i}><Preview file={p.file} /></div>)}</div>
                 </div>
               ))}
             </div>

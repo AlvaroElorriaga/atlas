@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { MAX_PHOTOS } from '../types';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/Store';
 import { readExif } from '../lib/photos';
@@ -88,7 +89,7 @@ export function PhotoViewer({ id, onClose }: { id: string | null; onClose: () =>
 }
 
 /** Hasta `max` fotos: miniaturas, añadir desde el carrete y quitar. */
-export function PhotoStrip({ ids, onChange, max = 3, readOnly }: { ids: string[]; onChange?: (ids: string[]) => void; max?: number; readOnly?: boolean }) {
+export function PhotoStrip({ ids, onChange, max = MAX_PHOTOS, readOnly }: { ids: string[]; onChange?: (ids: string[]) => void; max?: number; readOnly?: boolean }) {
   const { addPhoto } = useStore();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);

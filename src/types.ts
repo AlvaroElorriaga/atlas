@@ -114,3 +114,6 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   hiddenAchievements: [],
 };
+
+/** Fotos como máximo por parada o imprescindible. */
+export const MAX_PHOTOS = 6;
